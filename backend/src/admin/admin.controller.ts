@@ -9,41 +9,13 @@ import { UserRole } from '@prisma/client';
 @Controller('admin')
 @Roles(UserRole.ADMIN)
 export class AdminController {
-  constructor(private adminService: AdminService) {}
+  constructor(private adminService: AdminService) { }
 
   @Get('dashboard')
   @ApiOperation({ summary: 'Get dashboard statistics (Admin only)' })
   @ApiResponse({ status: 200, description: 'Dashboard stats retrieved successfully' })
   getDashboardStats() {
     return this.adminService.getDashboardStats();
-  }
-
-  @Get('recent-orders')
-  @ApiOperation({ summary: 'Get recent orders (Admin only)' })
-  @ApiResponse({ status: 200, description: 'Recent orders retrieved successfully' })
-  getRecentOrders() {
-    return this.adminService.getRecentOrders();
-  }
-
-  @Get('top-merchants')
-  @ApiOperation({ summary: 'Get top merchants (Admin only)' })
-  @ApiResponse({ status: 200, description: 'Top merchants retrieved successfully' })
-  getTopMerchants() {
-    return this.adminService.getTopMerchants();
-  }
-
-  @Get('top-couriers')
-  @ApiOperation({ summary: 'Get top couriers (Admin only)' })
-  @ApiResponse({ status: 200, description: 'Top couriers retrieved successfully' })
-  getTopCouriers() {
-    return this.adminService.getTopCouriers();
-  }
-
-  @Put('merchants/:id/verify')
-  @ApiOperation({ summary: 'Verify merchant (Admin only)' })
-  @ApiResponse({ status: 200, description: 'Merchant verified successfully' })
-  verifyMerchant(@Param('id') id: string) {
-    return this.adminService.verifyMerchant(id);
   }
 
   @Put('users/:id/toggle-status')

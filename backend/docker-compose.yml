@@ -1,0 +1,310 @@
+version: '3.8'
+
+services:
+  # ===========================
+  # DEVELOPMENT APP
+  # ===========================
+  app-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: template-dev-app
+    ports:
+      - "5000:5000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - DEV_OPS_ENABLED=true
+      - X_DEV_KEY=${X_DEV_KEY:-debug-key-12345}
+      - NODE_ENV=development
+      - DATABASE_URL=postgresql://postgres:postgres@postgres-dev:5432/template_dev
+      - PGUSER=postgres
+      - PGPASSWORD=postgres
+      - PGDATABASE=template_dev
+      - PGHOST=postgres-dev
+      - REDIS_HOST=redis-dev
+      - REDIS_PORT=6379
+      - JWT_SECRET=${JWT_SECRET:-dev_jwt_secret_change_in_production_min_32_chars}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-dev_refresh_secret_change_in_production_min_32}
+      - JWT_EXPIRES_IN=1h
+      - JWT_REFRESH_EXPIRES_IN=7d
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY:-stripe_dev_secret}
+      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET:-stripe_dev_webhook}
+      - SENDGRID_API_KEY=${SENDGRID_API_KEY:-sendgrid_dev_key}
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID:-twilio_dev_sid}
+      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN:-twilio_dev_token}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-dev_aws_key}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-dev_aws_secret}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - AWS_S3_BUCKET=${AWS_S3_BUCKET:-dev_bucket}
+      - PORT=5000
+      - API_PREFIX=v1
+      - CORS_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3001
+      - LOG_LEVEL=debug
+      - LOG_FORMAT=json
+      - LOG_TO_DB=false
+      - REQUEST_TIMEOUT=30000
+      - CSRF_ENABLED=false
+      - CSRF_SECRET=${CSRF_SECRET:-dev_csrf_secret}
+      - METRICS_ENABLED=false
+      - APP_URL=http://localhost:3000
+      - APP_NAME=Universal Backend Template
+      - SUPPORT_EMAIL=support@example.com
+      - DEFAULT_LANGUAGE=en
+      - AVAILABLE_LANGUAGES=en,ar,fr
+      - QUEUE_PREFIX=template
+      - QUEUE_DEFAULT_ATTEMPTS=3
+      - QUEUE_JOB_TIMEOUT=30000
+      - CACHE_TTL=3600
+      - CACHE_MAX_ITEMS=100
+      - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY:-dev_google_maps_key}
+      - FEATURE_REGISTRATION_ENABLED=true
+      - FEATURE_SOCIAL_LOGIN_ENABLED=false
+      - FEATURE_2FA_ENABLED=false
+      - FEATURE_UPLOADS_ENABLED=true
+      - FEATURE_NOTIFICATIONS_ENABLED=true
+      - FEATURE_WEBSOCKET_ENABLED=true
+    depends_on:
+      postgres-dev:
+        condition: service_healthy
+      # redis-dev:
+      #   condition: service_healthy
+    networks:
+      - template-network
+    restart: unless-stopped
+    profiles:
+      - dev
+
+  # ===========================
+  # PRODUCTION APP
+  # ===========================
+  app-prod:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: template-prod-app
+    ports:
+      - "5000:5000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://${PGUSER:-postgres}:${PGPASSWORD}@postgres-prod:5432/${PGDATABASE:-template_prod}
+      - PGUSER=${PGUSER:-postgres}
+      - PGPASSWORD=${PGPASSWORD}
+      - PGDATABASE=${PGDATABASE:-template_prod}
+      - PGHOST=postgres-prod
+      - REDIS_HOST=redis-prod
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-1h}
+      - JWT_REFRESH_EXPIRES_IN=${JWT_REFRESH_EXPIRES_IN:-7d}
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
+      - SENDGRID_API_KEY=${SENDGRID_API_KEY}
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID}
+      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=${AWS_REGION}
+      - AWS_S3_BUCKET=${AWS_S3_BUCKET}
+      - PORT=5000
+      - API_PREFIX=v1
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - LOG_FORMAT=${LOG_FORMAT:-json}
+      - LOG_TO_DB=${LOG_TO_DB:-false}
+      - REQUEST_TIMEOUT=${REQUEST_TIMEOUT:-30000}
+      - CSRF_ENABLED=${CSRF_ENABLED:-true}
+      - CSRF_SECRET=${CSRF_SECRET}
+      - METRICS_ENABLED=${METRICS_ENABLED:-true}
+      - APP_URL=${APP_URL}
+      - APP_NAME=${APP_NAME}
+      - SUPPORT_EMAIL=${SUPPORT_EMAIL}
+      - DEFAULT_LANGUAGE=${DEFAULT_LANGUAGE:-en}
+      - AVAILABLE_LANGUAGES=${AVAILABLE_LANGUAGES:-en,ar,fr}
+      - QUEUE_PREFIX=${QUEUE_PREFIX:-template}
+      - QUEUE_DEFAULT_ATTEMPTS=${QUEUE_DEFAULT_ATTEMPTS:-3}
+      - QUEUE_JOB_TIMEOUT=${QUEUE_JOB_TIMEOUT:-30000}
+      - CACHE_TTL=${CACHE_TTL:-3600}
+      - CACHE_MAX_ITEMS=${CACHE_MAX_ITEMS:-100}
+      - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
+      - FEATURE_REGISTRATION_ENABLED=${FEATURE_REGISTRATION_ENABLED:-true}
+      - FEATURE_SOCIAL_LOGIN_ENABLED=${FEATURE_SOCIAL_LOGIN_ENABLED:-false}
+      - FEATURE_2FA_ENABLED=${FEATURE_2FA_ENABLED:-false}
+      - FEATURE_UPLOADS_ENABLED=${FEATURE_UPLOADS_ENABLED:-true}
+      - FEATURE_NOTIFICATIONS_ENABLED=${FEATURE_NOTIFICATIONS_ENABLED:-true}
+      - FEATURE_WEBSOCKET_ENABLED=${FEATURE_WEBSOCKET_ENABLED:-true}
+    depends_on:
+      postgres-prod:
+        condition: service_healthy
+      redis-prod:
+        condition: service_healthy
+    networks:
+      - template-network
+    restart: always
+    healthcheck:
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5000/v1/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    profiles:
+      - prod
+
+  # ===========================
+  # POSTGRES DEV & PROD
+  # ===========================
+  postgres-dev:
+    image: postgres:15-alpine
+    container_name: template-dev-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: template_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-dev-data:/var/lib/postgresql/data
+    networks:
+      - template-network
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    profiles:
+      - dev
+
+  postgres-prod:
+    image: postgres:15-alpine
+    container_name: template-prod-postgres
+    environment:
+      POSTGRES_USER: ${PGUSER:-postgres}
+      POSTGRES_PASSWORD: ${PGPASSWORD}
+      POSTGRES_DB: ${PGDATABASE:-template_prod}
+    expose:
+      - "5432"
+    volumes:
+      - postgres-prod-data:/var/lib/postgresql/data
+    networks:
+      - template-network
+    restart: always
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${PGUSER:-postgres}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    profiles:
+      - prod
+
+  # ===========================
+  # REDIS DEV & PROD
+  # ===========================
+  redis-dev:
+    image: redis:7-alpine
+    container_name: template-dev-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-dev-data:/data
+      - ./redis.conf:/etc/redis.conf
+    networks:
+      - template-network
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    profiles:
+      - dev
+
+  redis-prod:
+    image: redis:7-alpine
+    container_name: template-prod-redis
+    expose:
+      - "6379"
+    volumes:
+      - redis-prod-data:/data
+    networks:
+      - template-network
+    restart: always
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redis_password}
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    profiles:
+      - prod
+
+  # ===========================
+  # ADMIN TOOLS (DEV)
+  # ===========================
+  adminer:
+    image: adminer
+    container_name: template-dev-adminer
+    ports:
+      - "8080:8080"
+    networks:
+      - template-network
+    restart: unless-stopped
+    profiles:
+      - dev
+
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: template-dev-redis-commander
+    environment:
+      - REDIS_HOSTS=local:redis-dev:6379
+    ports:
+      - "8081:8081"
+    networks:
+      - template-network
+    restart: unless-stopped
+    profiles:
+      - dev
+
+  # ===========================
+  # NGINX (PROD)
+  # ===========================
+  nginx:
+    image: nginx:alpine
+    container_name: template-prod-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - app-prod
+    networks:
+      - template-network
+    restart: always
+    profiles:
+      - prod
+
+# ===========================
+# VOLUMES
+# ===========================
+volumes:
+  postgres-dev-data:
+    driver: local
+  postgres-prod-data:
+    driver: local
+  redis-dev-data:
+    driver: local
+  redis-prod-data:
+    driver: local
+
+# ===========================
+# NETWORKS
+# ===========================
+networks:
+  template-network:
+    driver: bridge

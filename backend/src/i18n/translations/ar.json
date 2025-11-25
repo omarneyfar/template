@@ -1,0 +1,24 @@
+{
+    "welcome": "مرحبا",
+    "goodbye": "وداعا",
+    "hello": "مرحبا، {{name}}!",
+    "auth": {
+        "login": "تم تسجيل الدخول بنجاح",
+        "logout": "تم تسجيل الخروج بنجاح",
+        "register": "تم التسجيل بنجاح",
+        "invalid_credentials": "بيانات الاعتماد غير صحيحة",
+        "email_exists": "البريد الإلكتروني موجود بالفعل"
+    },
+    "errors": {
+        "not_found": "المورد غير موجود",
+        "unauthorized": "وصول غير مصرح به",
+        "forbidden": "وصول محظور",
+        "internal_error": "خطأ داخلي في الخادم"
+    },
+    "validation": {
+        "required": "{{field}} مطلوب",
+        "invalid_email": "تنسيق البريد الإلكتروني غير صحيح",
+        "min_length": "يجب أن يكون {{field}} على الأقل {{min}} أحرف",
+        "max_length": "يجب ألا يتجاوز {{field}} {{max}} أحرف"
+    }
+}

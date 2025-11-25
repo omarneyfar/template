@@ -1,0 +1,24 @@
+{
+    "welcome": "Bienvenue",
+    "goodbye": "Au revoir",
+    "hello": "Bonjour, {{name}}!",
+    "auth": {
+        "login": "Connexion réussie",
+        "logout": "Déconnexion réussie",
+        "register": "Inscription réussie",
+        "invalid_credentials": "Identifiants invalides",
+        "email_exists": "L'email existe déjà"
+    },
+    "errors": {
+        "not_found": "Ressource introuvable",
+        "unauthorized": "Accès non autorisé",
+        "forbidden": "Accès interdit",
+        "internal_error": "Erreur interne du serveur"
+    },
+    "validation": {
+        "required": "{{field}} est requis",
+        "invalid_email": "Format d'email invalide",
+        "min_length": "{{field}} doit contenir au moins {{min}} caractères",
+        "max_length": "{{field}} ne doit pas dépasser {{max}} caractères"
+    }
+}

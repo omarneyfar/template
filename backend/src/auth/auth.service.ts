@@ -5,7 +5,7 @@ import { PrismaService } from '../database/prisma.service';
 import { HashUtil } from '../common/utils/hash.util';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
-import { UserStatus } from '@prisma/client';
+import { UserRole } from '@prisma/client';
 
 /**
  * Auth Service
@@ -25,21 +25,6 @@ export class AuthService {
     async validateUser(email: string, password: string): Promise<any> {
         const user = await this.prisma.user.findUnique({
             where: { email },
-            include: {
-                userRoles: {
-                    include: {
-                        role: {
-                            include: {
-                                rolePermissions: {
-                                    include: {
-                                        permission: true,
-                                    },
-                                },
-                            },
-                        },
-                    },
-                },
-            },
         });
 
         if (!user) {
@@ -52,18 +37,12 @@ export class AuthService {
         }
 
         // Check if user is active
-        if (user.status !== UserStatus.ACTIVE) {
+        if (!user.isActive) {
             throw new UnauthorizedException('Account is not active');
         }
 
-        // Extract roles and permissions
-        const roles = user.userRoles.map((ur) => ur.role.name);
-        const permissions = user.userRoles.flatMap((ur) =>
-            ur.role.rolePermissions.map((rp) => rp.permission.name),
-        );
-
         const { password: _, ...result } = user;
-        return { ...result, roles, permissions };
+        return { ...result, roles: [user.role] };
     }
 
     /**
@@ -78,19 +57,13 @@ export class AuthService {
 
         const tokens = await this.generateTokens(user);
 
-        // Update last login
-        await this.prisma.user.update({
-            where: { id: user.id },
-            data: { lastLoginAt: new Date() },
-        });
-
         return {
             user: {
                 id: user.id,
                 email: user.email,
                 firstName: user.firstName,
                 lastName: user.lastName,
-                roles: user.roles,
+                role: user.role,
             },
             ...tokens,
         };
@@ -120,29 +93,15 @@ export class AuthService {
                 firstName: registerDto.firstName,
                 lastName: registerDto.lastName,
                 phone: registerDto.phone,
-                status: UserStatus.ACTIVE,
+                role: UserRole.USER,
+                isActive: true,
             },
         });
-
-        // Assign default USER role
-        const userRole = await this.prisma.role.findUnique({
-            where: { name: 'USER' },
-        });
-
-        if (userRole) {
-            await this.prisma.userRole.create({
-                data: {
-                    userId: user.id,
-                    roleId: userRole.id,
-                },
-            });
-        }
 
         const tokens = await this.generateTokens({
             id: user.id,
             email: user.email,
-            roles: ['USER'],
-            permissions: [],
+            role: user.role,
         });
 
         return {
@@ -151,6 +110,7 @@ export class AuthService {
                 email: user.email,
                 firstName: user.firstName,
                 lastName: user.lastName,
+                role: user.role,
             },
             ...tokens,
         };
@@ -165,49 +125,19 @@ export class AuthService {
                 secret: this.configService.get('JWT_REFRESH_SECRET'),
             });
 
-            // Check if refresh token exists and is not revoked
-            const storedToken = await this.prisma.refreshToken.findUnique({
-                where: { token: refreshToken },
-            });
-
-            if (!storedToken || storedToken.isRevoked) {
-                throw new UnauthorizedException('Invalid refresh token');
-            }
-
-            // Get user with roles and permissions
+            // Get user
             const user = await this.prisma.user.findUnique({
                 where: { id: payload.sub },
-                include: {
-                    userRoles: {
-                        include: {
-                            role: {
-                                include: {
-                                    rolePermissions: {
-                                        include: {
-                                            permission: true,
-                                        },
-                                    },
-                                },
-                            },
-                        },
-                    },
-                },
             });
 
             if (!user) {
                 throw new UnauthorizedException('User not found');
             }
 
-            const roles = user.userRoles.map((ur) => ur.role.name);
-            const permissions = user.userRoles.flatMap((ur) =>
-                ur.role.rolePermissions.map((rp) => rp.permission.name),
-            );
-
             return this.generateTokens({
                 id: user.id,
                 email: user.email,
-                roles,
-                permissions,
+                role: user.role,
             });
         } catch (error) {
             throw new UnauthorizedException('Invalid refresh token');
@@ -215,14 +145,9 @@ export class AuthService {
     }
 
     /**
-     * Logout user (revoke refresh token)
+     * Logout user
      */
     async logout(refreshToken: string) {
-        await this.prisma.refreshToken.updateMany({
-            where: { token: refreshToken },
-            data: { isRevoked: true },
-        });
-
         return { message: 'Logged out successfully' };
     }
 
@@ -233,8 +158,7 @@ export class AuthService {
         const payload = {
             sub: user.id,
             email: user.email,
-            roles: user.roles,
-            permissions: user.permissions,
+            role: user.role,
         };
 
         const accessToken = this.jwtService.sign(payload, {
@@ -245,18 +169,6 @@ export class AuthService {
         const refreshToken = this.jwtService.sign(payload, {
             secret: this.configService.get('JWT_REFRESH_SECRET'),
             expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_IN', '7d'),
-        });
-
-        // Store refresh token
-        const expiresAt = new Date();
-        expiresAt.setDate(expiresAt.getDate() + 7); // 7 days
-
-        await this.prisma.refreshToken.create({
-            data: {
-                userId: user.id,
-                token: refreshToken,
-                expiresAt,
-            },
         });
 
         return {

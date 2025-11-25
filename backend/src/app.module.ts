@@ -86,7 +86,6 @@ import { WebSocketModule } from './websocket/websocket.module';
         PrismaModule,
         AuthModule,
         UsersModule,
-        PaymentsModule,
         StorageModule,
         NotificationsModule,
         WebSocketModule,

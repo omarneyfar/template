@@ -74,34 +74,5 @@ export class UsersController {
         return this.usersService.remove(params.id);
     }
 
-    @Post(':id/roles')
-    @Roles('ADMIN')
-    @Permissions('users:write')
-    @ApiOperation({ summary: 'Assign role to user' })
-    @ApiResponse({ status: 200, description: 'Role assigned successfully' })
-    @ApiResponse({ status: 404, description: 'User or role not found' })
-    @ApiResponse({ status: 409, description: 'Role already assigned' })
-    assignRole(@Param() params: IdParamDto, @Body() assignRoleDto: AssignRoleDto) {
-        return this.usersService.assignRole(params.id, assignRoleDto.roleId);
-    }
 
-    @Delete(':id/roles/:roleId')
-    @Roles('ADMIN')
-    @Permissions('users:write')
-    @HttpCode(HttpStatus.OK)
-    @ApiOperation({ summary: 'Remove role from user' })
-    @ApiResponse({ status: 200, description: 'Role removed successfully' })
-    @ApiResponse({ status: 404, description: 'User or role not found' })
-    removeRole(@Param('id') userId: string, @Param('roleId') roleId: string) {
-        return this.usersService.removeRole(userId, roleId);
-    }
-
-    @Get(':id/roles')
-    @Permissions('users:read')
-    @ApiOperation({ summary: 'Get user roles' })
-    @ApiResponse({ status: 200, description: 'Roles retrieved successfully' })
-    @ApiResponse({ status: 404, description: 'User not found' })
-    getUserRoles(@Param() params: IdParamDto) {
-        return this.usersService.getUserRoles(params.id);
-    }
 }

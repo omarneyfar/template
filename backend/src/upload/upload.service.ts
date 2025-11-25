@@ -38,12 +38,13 @@ export class UploadService {
         // Save file metadata to database
         const uploadedFile = await this.prisma.file.create({
             data: {
+                userId: userId,
                 filename: file.originalname,
+                originalName: file.originalname,
                 mimeType: file.mimetype,
                 size: file.size,
                 url: fileUrl,
-                path: storagePath,
-                uploadedById: userId,
+                key: storagePath,
             },
         });
 
@@ -71,9 +72,9 @@ export class UploadService {
 
         // Delete from storage
         if (this.storageProvider === 's3' || this.storageProvider === 'minio') {
-            await this.s3Storage.deleteFile(file.path);
+            await this.s3Storage.deleteFile(file.key);
         } else {
-            await this.localStorage.deleteFile(file.path);
+            await this.localStorage.deleteFile(file.key);
         }
 
         // Delete from database
@@ -95,7 +96,7 @@ export class UploadService {
         }
 
         if (this.storageProvider === 's3' || this.storageProvider === 'minio') {
-            return this.s3Storage.getPresignedUrl(file.path);
+            return this.s3Storage.getPresignedUrl(file.key);
         }
 
         return { url: file.url };

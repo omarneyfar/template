@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { PrismaService } from '../database/prisma.service';
+import { NotificationType, NotificationChannel } from '@prisma/client';
 
 @Injectable()
 export class NotificationsService {
@@ -13,14 +14,14 @@ export class NotificationsService {
     /**
      * Send in-app notification
      */
-    async sendInAppNotification(userId: string, title: string, body: string, type: string = 'INFO') {
+    async sendInAppNotification(userId: string, title: string, body: string, type: NotificationType = NotificationType.INFO) {
         const notification = await this.prisma.notification.create({
             data: {
                 userId,
                 title,
                 body,
                 type,
-                channel: 'IN_APP',
+                channel: NotificationChannel.IN_APP,
             },
         });
 

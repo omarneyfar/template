@@ -6,13 +6,16 @@ export class AnalyticsService {
   constructor(private prisma: PrismaService) { }
 
   async trackEvent(entityType: string, entityId: string, metric: string, value: number, metadata?: any) {
-    return this.prisma.analytics.create({
+    return this.prisma.analyticsEvent.create({
       data: {
-        entityType,
-        entityId,
-        metric,
-        value,
-        metadata: metadata ? JSON.stringify(metadata) : null,
+        eventName: metric,
+        eventData: {
+          entityType,
+          entityId,
+          value,
+          ...metadata,
+        },
+        userId: entityId,
       },
     });
   }

@@ -29,11 +29,11 @@ interface FileUpload {
 @ApiTags('Storage')
 @Controller('storage')
 export class StorageController {
-  constructor(private readonly s3Service: S3Service) {}
+  constructor(private readonly s3Service: S3Service) { }
 
   @Post('upload/profile')
   @UseInterceptors(FileInterceptor('file'))
-  @Roles(UserRole.CUSTOMER, UserRole.ADMIN)
+  @Roles(UserRole.USER, UserRole.ADMIN)
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Upload profile image' })
   @ApiResponse({ status: 200, description: 'File uploaded successfully' })
@@ -59,7 +59,7 @@ export class StorageController {
         file.buffer,
         file.mimetype,
       );
-      
+
       return {
         success: true,
         message: 'Profile image uploaded successfully',
@@ -73,7 +73,7 @@ export class StorageController {
 
   @Post('upload/order/:orderId')
   @UseInterceptors(FileInterceptor('file'))
-  @Roles(UserRole.CUSTOMER, UserRole.ADMIN)
+  @Roles(UserRole.USER, UserRole.ADMIN)
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Upload order image' })
   @ApiResponse({ status: 200, description: 'File uploaded successfully' })
@@ -100,7 +100,7 @@ export class StorageController {
         file.buffer,
         file.mimetype,
       );
-      
+
       return {
         success: true,
         message: 'Order image uploaded successfully',
@@ -122,7 +122,7 @@ export class StorageController {
   ) {
     try {
       const url = await this.s3Service.getSignedUrl(key);
-      
+
       return res.status(HttpStatus.OK).json({
         success: true,
         data: { url },
@@ -146,10 +146,10 @@ export class StorageController {
   ) {
     try {
       const fileStream = await this.s3Service.getFile(key);
-      
+
       res.setHeader('Content-Type', fileStream.ContentType || 'application/octet-stream');
       res.setHeader('Content-Disposition', `attachment; filename="${key}"`);
-      
+
       if (fileStream.Body) {
         const stream = fileStream.Body as any;
         if (typeof stream.pipe === 'function') {
@@ -175,7 +175,7 @@ export class StorageController {
   async deleteFile(@Param('key') key: string) {
     try {
       await this.s3Service.deleteFile(key);
-      
+
       return {
         success: true,
         message: 'File deleted successfully',

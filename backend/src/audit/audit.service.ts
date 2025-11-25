@@ -11,16 +11,28 @@ export class AuditService {
      * Create audit log entry
      */
     async createAuditLog(data: {
-        userId: string;
-        action: string;
-        resource: string;
-        resourceId?: string;
-        changes?: any;
+        userId?: string;
+        actionType: string;
+        entity: string;
+        entityId?: string;
+        method?: string;
+        endpoint?: string;
         ipAddress?: string;
         userAgent?: string;
+        metadata?: string;
     }) {
         return this.prisma.auditLog.create({
-            data,
+            data: {
+                actionType: data.actionType,
+                entity: data.entity,
+                entityId: data.entityId,
+                method: data.method,
+                endpoint: data.endpoint,
+                ipAddress: data.ipAddress,
+                userAgent: data.userAgent,
+                metadata: data.metadata,
+                ...(data.userId && { userId: data.userId }),
+            },
         });
     }
 
@@ -37,12 +49,12 @@ export class AuditService {
             where.userId = filters.userId;
         }
 
-        if (filters?.action) {
-            where.action = filters.action;
+        if (filters?.actionType) {
+            where.actionType = filters.actionType;
         }
 
-        if (filters?.resource) {
-            where.resource = filters.resource;
+        if (filters?.entity) {
+            where.entity = filters.entity;
         }
 
         const [logs, total] = await Promise.all([
@@ -50,7 +62,7 @@ export class AuditService {
                 where,
                 skip,
                 take: limit,
-                orderBy: { createdAt: 'desc' },
+                orderBy: { timestamp: 'desc' },
                 include: {
                     user: {
                         select: {

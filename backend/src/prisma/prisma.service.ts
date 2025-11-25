@@ -45,4 +45,25 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
         await this.$disconnect();
         this.logger.log('Database disconnected');
     }
+
+    /**
+     * Clean database (useful for testing)
+     * WARNING: This will delete all data!
+     */
+    async cleanDatabase() {
+        if (this.configService.get<string>('NODE_ENV') === 'production') {
+            throw new Error('Cannot clean database in production!');
+        }
+
+        const models = Reflect.ownKeys(this).filter((key) => key[0] !== '_');
+
+        return Promise.all(
+            models.map((modelKey) => {
+                const model = this[modelKey as keyof this];
+                if (model && typeof model === 'object' && 'deleteMany' in model) {
+                    return (model as any).deleteMany();
+                }
+            }),
+        );
+    }
 }

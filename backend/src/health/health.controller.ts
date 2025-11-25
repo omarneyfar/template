@@ -5,7 +5,7 @@ import {
     PrismaHealthIndicator,
     HealthCheckResult,
 } from '@nestjs/terminus';
-import { PrismaService } from '../database/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { Public } from '../common/decorators/public.decorator';
 import { RedisHealthIndicator } from './indicators/redis.health';
 import { BullMQHealthIndicator } from './indicators/bullmq.health';
